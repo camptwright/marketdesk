@@ -3,17 +3,23 @@ FROM python:3.12-slim AS builder
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_PYTHON_DOWNLOADS=never
 
 # Pinned via COPY --from rather than a curl|sh install step, so the build is
 # reproducible and doesn't depend on astral.sh being reachable.
-COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /uvx /usr/local/bin/
+COPY --from=ghcr.io/astral-sh/uv:0.13.1 /uv /uvx /usr/local/bin/
 
 WORKDIR /app
 
-COPY pyproject.toml ./
+# Install exactly what uv.lock pins (--locked fails the build if the lock
+# is out of date with pyproject.toml). Dependencies first, in their own
+# layer, so source edits don't reinstall them. The dev extra is not installed.
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project
 COPY src ./src
-RUN uv venv /opt/venv && uv pip install --python /opt/venv/bin/python -e .
+RUN uv sync --locked --no-dev
 
 FROM python:3.12-slim AS runtime
 

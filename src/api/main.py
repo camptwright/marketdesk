@@ -23,7 +23,8 @@ async def lifespan(app: FastAPI):
     await dispose_engine()
 
 
-app = FastAPI(title="marketdesk", lifespan=lifespan)
+# No public docs: the API is internet-facing and the schema maps every endpoint.
+app = FastAPI(title="marketdesk", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 app.include_router(health.router)
 app.include_router(quotes.router)
