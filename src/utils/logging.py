@@ -20,6 +20,8 @@ def configure_logging() -> None:
     settings = get_settings()
     level = getattr(logging, settings.log_level.upper(), logging.INFO)
     logging.basicConfig(format="%(message)s", stream=sys.stdout, level=level)
+    # httpx logs every request URL at INFO, and the alert webhook URL is a secret
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     processors: list = [
         structlog.contextvars.merge_contextvars,

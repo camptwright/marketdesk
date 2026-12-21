@@ -9,13 +9,15 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import httpx
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from config.settings import get_settings
 from src.data.db_client import get_session
 from src.data.providers.manager import get_provider_manager
-from src.models.orm import Position, PriceSnapshot, Watchlist
+from src.models.orm import Position, PriceAlert, PriceSnapshot, Watchlist
+from src.utils.alerts import alerts_enabled, crossed, message
 from src.utils.logging import get_logger
 
 log = get_logger(__name__)
@@ -93,3 +95,45 @@ async def prune_old_snapshots() -> int:
     deleted = result.rowcount or 0
     log.info("prune_old_snapshots.complete", deleted=deleted, cutoff=cutoff.isoformat())
     return deleted
+
+
+async def check_alerts() -> int:
+    """Runs with every snapshot. Posts one Discord message per alert whose price
+    has crossed its target, then marks it triggered. A failed send leaves
+    the alert untriggered so the next run tries again."""
+    if not alerts_enabled():
+        return 0
+    settings = get_settings()
+    async with get_session() as db:
+        result = await db.execute(select(PriceAlert).where(PriceAlert.triggered_at.is_(None)))
+        alerts = result.scalars().all()
+        if not alerts:
+            return 0
+        quotes = await get_provider_manager().get_quotes(sorted({a.symbol for a in alerts}))
+        sent = 0
+        async with httpx.AsyncClient(timeout=10) as client:
+            for alert in alerts:
+                quote = quotes.get(alert.symbol)
+                if quote is None or not crossed(alert.direction, float(alert.target), quote.price):
+                    continue
+                title, body = message(
+                    alert.symbol, alert.direction, float(alert.target), quote.price
+                )
+                try:
+                    res = await client.post(
+                        settings.alert_discord_webhook_url,
+                        json={"content": f"**{title}**\n{body}", "allowed_mentions": {"parse": []}},
+                    )
+                    res.raise_for_status()
+                except httpx.HTTPError as exc:
+                    # not str(exc): it contains the webhook URL, which is a secret
+                    log.warning(
+                        "check_alerts.send_failed", symbol=alert.symbol, error=type(exc).__name__
+                    )
+                    continue
+                alert.triggered_at = datetime.now(timezone.utc)
+                alert.triggered_price = quote.price
+                sent += 1
+        await db.commit()
+    log.info("check_alerts.complete", checked=len(alerts), sent=sent)
+    return sent
