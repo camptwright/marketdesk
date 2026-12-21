@@ -19,7 +19,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from config.settings import get_settings
-from src.scheduler.jobs import prune_old_snapshots, snapshot_all
+from src.scheduler.jobs import check_alerts, prune_old_snapshots, snapshot_all
 from src.utils.logging import get_logger
 
 log = get_logger(__name__)
@@ -58,6 +58,14 @@ def start_scheduler() -> AsyncIOScheduler:
         id="snapshot_eod",
         misfire_grace_time=300,
     )
+    # Alerts are checked on the same market-hours schedule as the snapshots.
+    for job_id in ("snapshot_market_open", "snapshot_intraday", "snapshot_eod"):
+        scheduler.add_job(
+            check_alerts,
+            trigger=scheduler.get_job(job_id).trigger,
+            id=f"alerts_{job_id.removeprefix('snapshot_')}",
+            misfire_grace_time=300,
+        )
     scheduler.add_job(
         prune_old_snapshots,
         trigger=CronTrigger(hour="2", minute="0", timezone=tz),

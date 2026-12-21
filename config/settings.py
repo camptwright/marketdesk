@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     # ---- retention ----
     snapshot_retention_days: int = 730  # 2 years
 
+    # ---- price alerts ----
+    # Discord channel webhook URL (a secret: anyone holding it can post). Empty = alerts saved but not sent.
+    alert_discord_webhook_url: str = ""
+
     log_level: str = "INFO"
     environment: str = "production"
 

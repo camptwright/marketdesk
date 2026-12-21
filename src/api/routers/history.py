@@ -21,6 +21,7 @@ router = APIRouter(dependencies=[Depends(require_bearer_token)], tags=["history"
 
 class HistoryRange(str, Enum):
     one_month = "1mo"
+    three_months = "3mo"
     six_months = "6mo"
     one_year = "1y"
     five_years = "5y"
@@ -28,6 +29,7 @@ class HistoryRange(str, Enum):
 
 _RANGE_DAYS = {
     HistoryRange.one_month: 30,
+    HistoryRange.three_months: 91,
     HistoryRange.six_months: 182,
     HistoryRange.one_year: 365,
     HistoryRange.five_years: 365 * 5,
