@@ -27,7 +27,8 @@ class AddWatchlistRequest(BaseModel):
     # ASCII ticker characters only (AAPL, BRK.B, ^GSPC, EURUSD=X): upper-casing can't lengthen them
     # past the VARCHAR(16) columns, as it can some Unicode letters ("ß" -> "SS")
     symbol: str = Field(pattern=r"^\s*[A-Za-z0-9.^=-]{1,16}\s*$")
-    notes: str | None = Field(default=None, max_length=1000)
+    # Postgres text can't hold NUL; reject it here (422) instead of failing the insert (500)
+    notes: str | None = Field(default=None, max_length=1000, pattern=r"^[^\x00]*$")
 
 
 @router.get("")
