@@ -66,7 +66,9 @@ app.dependency_overrides[get_provider_manager] = lambda: ProviderManager(
     get_settings(), quote_providers=[FakeProvider()], history_provider=FakeProvider()
 )
 
-schema = schemathesis.openapi.from_asgi("/openapi.json", app)
+# The app serves no /openapi.json (public API docs are off), so load the schema it generates
+schema = schemathesis.openapi.from_dict(app.openapi())
+schema.app = app
 
 
 @schema.parametrize()
