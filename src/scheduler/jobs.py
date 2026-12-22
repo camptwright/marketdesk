@@ -131,7 +131,7 @@ async def check_alerts() -> int:
                         "check_alerts.send_failed", symbol=alert.symbol, error=type(exc).__name__
                     )
                     continue
-                alert.triggered_at = datetime.now(timezone.utc)
+                alert.triggered_at = datetime.now(UTC)
                 alert.triggered_price = quote.price
                 sent += 1
         await db.commit()

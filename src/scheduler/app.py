@@ -60,9 +60,12 @@ def start_scheduler() -> AsyncIOScheduler:
     )
     # Alerts are checked on the same market-hours schedule as the snapshots.
     for job_id in ("snapshot_market_open", "snapshot_intraday", "snapshot_eod"):
+        snapshot_job = scheduler.get_job(job_id)
+        if snapshot_job is None:
+            raise RuntimeError(f"alerts follow the {job_id} schedule, which is not registered")
         scheduler.add_job(
             check_alerts,
-            trigger=scheduler.get_job(job_id).trigger,
+            trigger=snapshot_job.trigger,
             id=f"alerts_{job_id.removeprefix('snapshot_')}",
             misfire_grace_time=300,
         )
