@@ -13,7 +13,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Numeric, PrimaryKeyConstraint, String, func
+from sqlalchemy import DateTime, Index, Numeric, PrimaryKeyConstraint, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -63,4 +63,8 @@ class PriceSnapshot(Base):
     close: Mapped[float] = mapped_column(Numeric(18, 4), nullable=False)
     volume: Mapped[int] = mapped_column(nullable=False)
 
-    __table_args__ = (PrimaryKeyConstraint("symbol", "ts"),)
+    __table_args__ = (
+        PrimaryKeyConstraint("symbol", "ts"),
+        # Matches migration 0001, which documents the (symbol, ts) lookup with an explicit index
+        Index("ix_price_snapshots_symbol_ts", "symbol", "ts"),
+    )
