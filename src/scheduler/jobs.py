@@ -7,7 +7,7 @@ there's no constraint-#1-style fork-safety concern; this is just normal
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -84,7 +84,7 @@ async def prune_old_snapshots() -> int:
     is already a meaningful amount of data; there's no product need to
     keep it forever."""
     settings = get_settings()
-    cutoff = datetime.now(timezone.utc) - timedelta(days=settings.snapshot_retention_days)
+    cutoff = datetime.now(UTC) - timedelta(days=settings.snapshot_retention_days)
 
     async with get_session() as db:
         result = await db.execute(delete(PriceSnapshot).where(PriceSnapshot.ts < cutoff))

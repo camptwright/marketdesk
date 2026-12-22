@@ -17,7 +17,7 @@ keyed `(ticker, field)` with `Open`/`High`/`Low`/`Close`/`Volume`.
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import yfinance as yf
 
@@ -49,7 +49,7 @@ class YFinanceProvider(Provider):
             change=change,
             change_percent=(change / prev_close) * 100,
             previous_close=prev_close,
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             delayed=True,
             degraded=False,
             source=self.name,
@@ -65,9 +65,7 @@ class YFinanceProvider(Provider):
                 return await asyncio.to_thread(self._fetch_quote_sync, symbol)
             except Exception as exc:
                 if attempt == MAX_RETRIES - 1:
-                    log.warning(
-                        "yfinance.quote_failed", symbol=symbol, error=str(exc)
-                    )
+                    log.warning("yfinance.quote_failed", symbol=symbol, error=str(exc))
                     return None
                 await asyncio.sleep(BASE_BACKOFF_SECONDS * (2**attempt))
         return None
@@ -77,7 +75,7 @@ class YFinanceProvider(Provider):
         `Tickers` shares an HTTP session across symbols internally."""
         tickers = yf.Tickers(" ".join(symbols))
         results: dict[str, Quote] = {}
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         for symbol in symbols:
             try:
                 info = tickers.tickers[symbol].fast_info
@@ -119,15 +117,13 @@ class YFinanceProvider(Provider):
                 await asyncio.sleep(BASE_BACKOFF_SECONDS * (2**attempt))
         return {}
 
-    def _fetch_history_sync(
-        self, symbol: str, start: datetime, end: datetime
-    ) -> list[HistoryBar]:
+    def _fetch_history_sync(self, symbol: str, start: datetime, end: datetime) -> list[HistoryBar]:
         df = yf.Ticker(symbol).history(start=start, end=end, interval="1d", auto_adjust=False)
         bars: list[HistoryBar] = []
         for idx, row in df.iterrows():
             ts = idx.to_pydatetime()
             if ts.tzinfo is None:
-                ts = ts.replace(tzinfo=timezone.utc)
+                ts = ts.replace(tzinfo=UTC)
             bars.append(
                 HistoryBar(
                     ts=ts,
@@ -140,9 +136,7 @@ class YFinanceProvider(Provider):
             )
         return bars
 
-    async def get_history(
-        self, symbol: str, start: datetime, end: datetime
-    ) -> list[HistoryBar]:
+    async def get_history(self, symbol: str, start: datetime, end: datetime) -> list[HistoryBar]:
         if not self._limiter.try_acquire():
             log.warning("yfinance.rate_limited", symbol=symbol, endpoint="history")
             return []
@@ -170,7 +164,7 @@ class YFinanceProvider(Provider):
         if price is None:
             return None
         return HistoryBar(
-            ts=datetime.now(timezone.utc),
+            ts=datetime.now(UTC),
             open=info.get("open", price),
             high=info.get("dayHigh", price),
             low=info.get("dayLow", price),

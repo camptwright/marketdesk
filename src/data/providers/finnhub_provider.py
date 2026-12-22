@@ -10,7 +10,7 @@ real response shape differs, this is the one file that needs to change.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
@@ -67,7 +67,7 @@ class FinnhubProvider(Provider):
             change=change,
             change_percent=change_percent,
             previous_close=prev_close,
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             delayed=False,
             degraded=False,
             source=self.name,
@@ -84,9 +84,7 @@ class FinnhubProvider(Provider):
                 results[symbol] = quote
         return results
 
-    async def get_history(
-        self, symbol: str, start: datetime, end: datetime
-    ) -> list[HistoryBar]:
+    async def get_history(self, symbol: str, start: datetime, end: datetime) -> list[HistoryBar]:
         # Finnhub's free tier does not include historical candles for US
         # equities - by design, this provider only ever serves quotes.
         # yfinance is the sole /history source (see manager.py).

@@ -4,11 +4,13 @@ Revision ID: 0001
 Revises:
 Create Date: 2026-08-03
 """
+
 from __future__ import annotations
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision = "0001"
 down_revision = None

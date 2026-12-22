@@ -9,7 +9,7 @@ verified against a live key, since none is configured in this deployment.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
@@ -77,7 +77,7 @@ class AlphaVantageProvider(Provider):
             change=change,
             change_percent=change_percent,
             previous_close=prev_close,
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             delayed=False,
             degraded=False,
             source=self.name,
@@ -95,9 +95,7 @@ class AlphaVantageProvider(Provider):
                 results[symbol] = quote
         return results
 
-    async def get_history(
-        self, symbol: str, start: datetime, end: datetime
-    ) -> list[HistoryBar]:
+    async def get_history(self, symbol: str, start: datetime, end: datetime) -> list[HistoryBar]:
         # TIME_SERIES_DAILY exists on the free tier, but yfinance is the
         # sole /history source in this app (see manager.py) - no need for a
         # second, much-more-rate-limited path to the same data shape.

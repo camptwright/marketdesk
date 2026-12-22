@@ -5,7 +5,7 @@ provider-abstraction tests and (eventually) route tests that need a
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -41,7 +41,7 @@ class FakeProvider:
             change=change,
             change_percent=(change / previous_close) * 100 if previous_close else 0.0,
             previous_close=previous_close,
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
             delayed=delayed,
             degraded=False,
             source=self.name,
