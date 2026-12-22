@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -42,7 +42,7 @@ async def get_history(
     manager: ProviderManager = Depends(get_provider_manager),
 ) -> list[dict]:
     symbol = symbol.strip().upper()
-    end = datetime.now(timezone.utc)
+    end = datetime.now(UTC)
     start = end - timedelta(days=_RANGE_DAYS[range])
 
     earliest_result = await db.execute(
@@ -74,9 +74,7 @@ async def get_history(
         elif earliest is None:
             # Nothing stored and the provider gave us nothing either -
             # genuinely no data for this symbol/range, not a crash.
-            raise HTTPException(
-                status_code=502, detail=f"no history available for {symbol}"
-            )
+            raise HTTPException(status_code=502, detail=f"no history available for {symbol}")
 
     result = await db.execute(
         select(PriceSnapshot)

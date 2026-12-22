@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +18,14 @@ router = APIRouter(
 )
 
 
+# Bounds match the columns (shares NUMERIC(18,6), cost_basis NUMERIC(18,4)), kept one unit
+# short so rounding can't overflow; bigger values are a 422, not a database error
+Shares = Annotated[float, Field(gt=-999_999_999_999, lt=999_999_999_999, allow_inf_nan=False)]
+CostBasis = Annotated[
+    float, Field(gt=-99_999_999_999_999, lt=99_999_999_999_999, allow_inf_nan=False)
+]
+
+
 class PositionRow(BaseModel):
     id: uuid.UUID
     symbol: str
@@ -27,9 +36,11 @@ class PositionRow(BaseModel):
 
 
 class CreatePositionRequest(BaseModel):
-    symbol: str
-    shares: float
-    cost_basis: float
+    # ASCII ticker characters only (AAPL, BRK.B, ^GSPC, EURUSD=X): upper-casing can't lengthen them
+    # past the VARCHAR(16) columns, as it can some Unicode letters ("ß" -> "SS")
+    symbol: str = Field(pattern=r"^\s*[A-Za-z0-9.^=-]{1,16}\s*$")
+    shares: Shares
+    cost_basis: CostBasis
     opened_at: datetime
 
 
@@ -37,8 +48,8 @@ class UpdatePositionRequest(BaseModel):
     """All fields optional - PATCH semantics. Setting `closed_at` is how a
     position is closed; it's never DELETEd (see Position's docstring)."""
 
-    shares: float | None = None
-    cost_basis: float | None = None
+    shares: Shares | None = None
+    cost_basis: CostBasis | None = None
     closed_at: datetime | None = None
 
 

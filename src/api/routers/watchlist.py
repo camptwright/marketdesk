@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,8 +24,10 @@ class WatchlistRow(BaseModel):
 
 
 class AddWatchlistRequest(BaseModel):
-    symbol: str
-    notes: str | None = None
+    # ASCII ticker characters only (AAPL, BRK.B, ^GSPC, EURUSD=X): upper-casing can't lengthen them
+    # past the VARCHAR(16) columns, as it can some Unicode letters ("ß" -> "SS")
+    symbol: str = Field(pattern=r"^\s*[A-Za-z0-9.^=-]{1,16}\s*$")
+    notes: str | None = Field(default=None, max_length=1000)
 
 
 @router.get("")
@@ -48,9 +50,7 @@ async def add_to_watchlist(
     stmt = (
         pg_insert(Watchlist)
         .values(symbol=symbol, notes=request.notes)
-        .on_conflict_do_update(
-            index_elements=["symbol"], set_={"notes": request.notes}
-        )
+        .on_conflict_do_update(index_elements=["symbol"], set_={"notes": request.notes})
         .returning(Watchlist)
     )
     result = await db.execute(stmt)
@@ -67,9 +67,7 @@ async def add_to_watchlist(
 
 @router.delete("/{symbol}", status_code=204)
 async def remove_from_watchlist(symbol: str, db: AsyncSession = Depends(get_db)) -> None:
-    result = await db.execute(
-        select(Watchlist).where(Watchlist.symbol == symbol.strip().upper())
-    )
+    result = await db.execute(select(Watchlist).where(Watchlist.symbol == symbol.strip().upper()))
     row = result.scalar_one_or_none()
     if row is None:
         raise HTTPException(status_code=404, detail="symbol not on watchlist")
