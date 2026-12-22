@@ -31,7 +31,8 @@ class AlertRow(BaseModel):
 class CreateAlertRequest(BaseModel):
     symbol: str = Field(min_length=1, max_length=16)
     direction: Literal["above", "below"]
-    target: float = Field(gt=0)
+    # Upper bound is what the Numeric(18, 4) column can hold
+    target: float = Field(gt=0, lt=10**14)
 
 
 def _row(a: PriceAlert) -> AlertRow:
