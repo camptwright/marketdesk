@@ -1,0 +1,18 @@
+# Git hooks (https://lefthook.dev). Install once per clone: `lefthook install`.
+pre-commit:
+  parallel: true
+  commands:
+    secrets:
+      run: gitleaks git --pre-commit --staged --redact --no-banner
+    format:
+      glob: "*.py"
+      run: .venv/bin/ruff format {staged_files} && .venv/bin/ruff check --fix {staged_files}
+      stage_fixed: true
+commit-msg:
+  commands:
+    conventional:
+      run: npx --yes -p @commitlint/cli@21 -p @commitlint/config-conventional@21 commitlint --edit {1}
+pre-push:
+  commands:
+    check:
+      run: task check

@@ -1,0 +1,67 @@
+# Tasks (https://taskfile.dev). `task check` runs on git push; CI runs `task ci`.
+version: '3'
+
+tasks:
+  default:
+    cmds: [task --list]
+    silent: true
+
+  check:
+    desc: Everything a push must pass
+    deps: [lint, format:check, types, test]
+
+  setup:
+    desc: Create .venv with the dev tools
+    cmds:
+      - uv venv -q --allow-existing .venv
+      - uv pip install -q --python .venv -e ".[dev]"
+
+  ci:
+    desc: What the CI check job runs (Postgres at DATABASE_URL)
+    cmds:
+      - task: setup
+      - task: lint
+      - task: format:check
+      - task: types
+      - task: schema
+      - task: test:ci
+
+  lint:
+    desc: Ruff lint
+    cmds: [.venv/bin/ruff check .]
+
+  format:
+    desc: Ruff format
+    cmds: [.venv/bin/ruff format .]
+
+  format:check:
+    cmds:
+      - .venv/bin/ruff format --check .
+
+  types:
+    desc: basedpyright (only errors beyond .basedpyright/baseline.json fail)
+    cmds: [.venv/bin/basedpyright]
+
+  test:
+    desc: pytest (tests needing Postgres skip without one)
+    cmds: [.venv/bin/pytest -q --cov=src]
+
+  test:ci:
+    desc: pytest with Postgres and the coverage floor; raise the floor as tests grow, never lower it
+    cmds: [.venv/bin/pytest -q --cov=src --cov-fail-under=60]
+
+  schema:
+    desc: Migrations apply and match the models (needs Postgres at DATABASE_URL)
+    cmds:
+      - .venv/bin/alembic upgrade head
+      - .venv/bin/alembic check
+
+  audit:
+    desc: Known-vulnerable dependencies, secrets, workflows, Dockerfiles, compose files
+    cmds:
+      - osv-scanner scan source -r .
+      - gitleaks git . --redact --no-banner
+      - actionlint
+      - zizmor .
+      - hadolint ./Dockerfile
+      - docker compose -f docker-compose.yml config --quiet --no-interpolate
