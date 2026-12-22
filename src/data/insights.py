@@ -87,7 +87,8 @@ def _fetch_sync(symbol: str) -> dict:
 
     info = safe(lambda: t.info, {}) or {}
     calendar = safe(lambda: t.calendar, {}) or {}
-    divs = safe(lambda: [(ts.date(), v) for ts, v in t.dividends.items()], [])
+    # The dividends index is a DatetimeIndex; pandas types item keys as plain Hashable
+    divs = safe(lambda: [(ts.date(), v) for ts, v in t.dividends.items()], [])  # pyright: ignore[reportAttributeAccessIssue]
     news = safe(lambda: t.get_news(count=8), [])
     return parse_insights(symbol, info, calendar, divs, news)
 
