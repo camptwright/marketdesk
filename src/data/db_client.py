@@ -39,9 +39,7 @@ def get_engine() -> AsyncEngine:
             pool_recycle=1800,
             echo=False,
         )
-        _sessionmaker = async_sessionmaker(
-            _engine, class_=AsyncSession, expire_on_commit=False
-        )
+        _sessionmaker = async_sessionmaker(_engine, class_=AsyncSession, expire_on_commit=False)
     return _engine
 
 

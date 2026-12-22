@@ -24,8 +24,12 @@ def test_single_position_up_on_the_day_and_overall():
 
 def test_multi_position_totals_and_allocation():
     positions = [
-        PositionQuote("AAPL", shares=10, cost_basis=150.0, current_price=200.0, previous_close=195.0),
-        PositionQuote("MSFT", shares=5, cost_basis=300.0, current_price=290.0, previous_close=295.0),
+        PositionQuote(
+            "AAPL", shares=10, cost_basis=150.0, current_price=200.0, previous_close=195.0
+        ),
+        PositionQuote(
+            "MSFT", shares=5, cost_basis=300.0, current_price=290.0, previous_close=295.0
+        ),
     ]
     summary = compute_portfolio_summary(positions)
 
@@ -62,9 +66,15 @@ def test_empty_portfolio_does_not_divide_by_zero():
 
 def test_multiple_positions_in_the_same_symbol_combine_in_allocation():
     positions = [
-        PositionQuote("AAPL", shares=5, cost_basis=140.0, current_price=200.0, previous_close=195.0),
-        PositionQuote("AAPL", shares=5, cost_basis=160.0, current_price=200.0, previous_close=195.0),
-        PositionQuote("MSFT", shares=10, cost_basis=300.0, current_price=300.0, previous_close=300.0),
+        PositionQuote(
+            "AAPL", shares=5, cost_basis=140.0, current_price=200.0, previous_close=195.0
+        ),
+        PositionQuote(
+            "AAPL", shares=5, cost_basis=160.0, current_price=200.0, previous_close=195.0
+        ),
+        PositionQuote(
+            "MSFT", shares=10, cost_basis=300.0, current_price=300.0, previous_close=300.0
+        ),
     ]
     summary = compute_portfolio_summary(positions)
 

@@ -58,16 +58,12 @@ def compute_position_metrics(pq: PositionQuote) -> PositionMetrics:
     market_value = pq.shares * pq.current_price
     previous_value = pq.shares * pq.previous_close
     day_change_dollar = market_value - previous_value
-    day_change_percent = (
-        (day_change_dollar / previous_value) * 100 if previous_value else 0.0
-    )
+    day_change_percent = (day_change_dollar / previous_value) * 100 if previous_value else 0.0
 
     cost_total = pq.shares * pq.cost_basis
     unrealized_pl_dollar = market_value - cost_total
     unrealized_pl_percent = (
-        ((pq.current_price - pq.cost_basis) / pq.cost_basis) * 100
-        if pq.cost_basis
-        else 0.0
+        ((pq.current_price - pq.cost_basis) / pq.cost_basis) * 100 if pq.cost_basis else 0.0
     )
 
     return PositionMetrics(
@@ -90,9 +86,7 @@ def compute_portfolio_summary(position_quotes: list[PositionQuote]) -> Portfolio
     total_day_change_dollar = sum(p.day_change_dollar for p in positions)
     total_previous_value = total_market_value - total_day_change_dollar
     total_day_change_percent = (
-        (total_day_change_dollar / total_previous_value) * 100
-        if total_previous_value
-        else 0.0
+        (total_day_change_dollar / total_previous_value) * 100 if total_previous_value else 0.0
     )
     total_cost = sum(p.shares * p.cost_basis for p in positions)
     total_unrealized_pl_dollar = sum(p.unrealized_pl_dollar for p in positions)
@@ -105,8 +99,7 @@ def compute_portfolio_summary(position_quotes: list[PositionQuote]) -> Portfolio
         allocation[p.symbol] = allocation.get(p.symbol, 0.0) + p.market_value
     if total_market_value:
         allocation = {
-            symbol: (value / total_market_value) * 100
-            for symbol, value in allocation.items()
+            symbol: (value / total_market_value) * 100 for symbol, value in allocation.items()
         }
     else:
         allocation = dict.fromkeys(allocation, 0.0)

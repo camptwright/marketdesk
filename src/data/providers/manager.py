@@ -50,9 +50,7 @@ class ProviderManager:
             self._quote_providers = []
             if settings.finnhub_api_key:
                 self._quote_providers.append(
-                    FinnhubProvider(
-                        settings.finnhub_api_key, settings.finnhub_requests_per_minute
-                    )
+                    FinnhubProvider(settings.finnhub_api_key, settings.finnhub_requests_per_minute)
                 )
             if settings.alphavantage_api_key:
                 self._quote_providers.append(
@@ -61,9 +59,7 @@ class ProviderManager:
                         settings.alphavantage_requests_per_minute,
                     )
                 )
-            self._quote_providers.append(
-                YFinanceProvider(settings.yfinance_requests_per_minute)
-            )
+            self._quote_providers.append(YFinanceProvider(settings.yfinance_requests_per_minute))
 
         self._history_provider = (
             history_provider if history_provider is not None else self._quote_providers[-1]
@@ -144,9 +140,7 @@ class ProviderManager:
 
         return results
 
-    async def get_history(
-        self, symbol: str, start: datetime, end: datetime
-    ) -> list[HistoryBar]:
+    async def get_history(self, symbol: str, start: datetime, end: datetime) -> list[HistoryBar]:
         return await self._history_provider.get_history(symbol, start, end)
 
     async def get_current_bar(self, symbol: str) -> HistoryBar | None:

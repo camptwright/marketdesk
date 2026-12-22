@@ -23,9 +23,7 @@ def _serialize(quote) -> dict:
 
 
 @router.get("/quote/{symbol}")
-async def get_quote(
-    symbol: str, manager: ProviderManager = Depends(get_provider_manager)
-) -> dict:
+async def get_quote(symbol: str, manager: ProviderManager = Depends(get_provider_manager)) -> dict:
     quote = await manager.get_quote(symbol.upper())
     if quote is None:
         raise HTTPException(
